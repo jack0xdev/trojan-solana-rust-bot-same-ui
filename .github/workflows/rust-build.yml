@@ -2,9 +2,9 @@ name: Rust Build Check
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "master" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "master" ]
   workflow_dispatch:
 
 jobs:
@@ -64,13 +64,18 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
 
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libssl-dev cmake protobuf-compiler
+
       - name: Show Rust version
         run: |
           rustc --version
           cargo --version
 
       - name: Cargo fmt
-        run: cargo fmt --check
+        run: cargo fmt --all -- --check
 
       - name: Cargo check
         run: cargo check
