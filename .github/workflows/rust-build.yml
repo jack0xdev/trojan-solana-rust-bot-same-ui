@@ -1,0 +1,82 @@
+name: Rust Build Check
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: cargo fmt, check, clippy, build
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: trojan
+          POSTGRES_PASSWORD: trojan
+          POSTGRES_DB: trojan_bot
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U trojan -d trojan_bot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+
+    env:
+      DATABASE_URL: postgres://trojan:trojan@localhost:5432/trojan_bot
+      REDIS_URL: redis://localhost:6379
+      TELOXIDE_TOKEN: dummy_token_for_compile
+      WEBHOOK_URL: https://example.com/webhook
+      WEBHOOK_ADDR: 0.0.0.0:8443
+      SOLANA_RPC_URL: https://api.mainnet-beta.solana.com
+      SOLANA_RPC_URL_2: https://api.mainnet-beta.solana.com
+      SOLANA_RPC_URL_3: https://api.mainnet-beta.solana.com
+      JUPITER_API_URL: https://quote-api.jup.ag/v6
+      JITO_BLOCK_ENGINE_URL: https://mainnet.block-engine.jito.wtf
+      PUMP_FUN_WS_URL: wss://pumpportal.fun/api/data
+      DEXSCREENER_API: https://api.dexscreener.com/latest/dex
+      BIRDEYE_API_URL: https://public-api.birdeye.so
+      BIRDEYE_API_KEY: dummy
+      ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000000
+      BOT_FEE_WALLET: 11111111111111111111111111111111
+      BOT_FEE_BPS: 100
+      LIVE_TRADING: "false"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Show Rust version
+        run: |
+          rustc --version
+          cargo --version
+
+      - name: Cargo fmt
+        run: cargo fmt --check
+
+      - name: Cargo check
+        run: cargo check
+
+      - name: Cargo clippy
+        run: cargo clippy -- -D warnings
+
+      - name: Cargo build release
+        run: cargo build --release
